@@ -1,7 +1,10 @@
 /* config.js — conexão com o Firebase (para garçom e cozinha em celulares diferentes).
    Cole aqui a configuração do seu projeto Firebase. Enquanto estiver null,
    o sistema funciona só no aparelho (sem sincronizar). */
-window.FIREBASE_CONFIG = null;
+window.FIREBASE_CONFIG = {
+  databaseURL: "https://comandas-olho-default-rtdb.firebaseio.com",
+  projectId: "comandas-olho"
+};
 
 /* Exemplo (troque pelos dados do seu projeto):
 window.FIREBASE_CONFIG = {
