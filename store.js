@@ -5,28 +5,23 @@ const Store = (() => {
   const LIMITE_LIXEIRA = 100;
 
   // CARDÁPIO. Itens com tamanhos (P/G) viram uma opção para cada tamanho.
-  // Para adicionar comidas depois: { id: 'pizza', nome: 'Pizza', tamanhos: [], destino: 'cozinha' }
+  // destino 'cozinha' = vai para a tela da cozinha. A descrição pode ser editada na aba Cardápio.
   const MENU = [
-    { id: 'pilsen', nome: 'Pilsen Tcheca', tamanhos: ['P', 'G'], destino: 'bar' },
-    { id: 'ipa', nome: 'IPA', tamanhos: ['P', 'G'], destino: 'bar' },
-    { id: 'apa', nome: 'APA', tamanhos: ['P', 'G'], destino: 'bar' },
-    { id: 'witt', nome: 'Witt', tamanhos: ['P', 'G'], destino: 'bar' },
-    { id: 'cha', nome: 'Chá de buceta', tamanhos: [], destino: 'bar' },
-    { id: 'champanhe', nome: 'Taça de champanhe', tamanhos: [], destino: 'bar' },
-    { id: 'vinho', nome: 'Vinho', tamanhos: [], destino: 'bar' },
-    { id: 'refri', nome: 'Refri', tamanhos: [], destino: 'bar' },
-    { id: 'agua', nome: 'Água', tamanhos: [], destino: 'bar' },
-    // COMIDAS: adicionar aqui (destino: 'cozinha')
+    { id: 'pilsen', nome: 'Pilsen Tcheca', tamanhos: ['P', 'G'], destino: 'bar', descricao: 'Cerveja clara, leve e refrescante.' },
+    { id: 'ipa', nome: 'IPA', tamanhos: ['P', 'G'], destino: 'bar', descricao: 'Cerveja lupulada, amarga e aromática.' },
+    { id: 'apa', nome: 'APA', tamanhos: ['P', 'G'], destino: 'bar', descricao: 'Pale ale americana, amargor equilibrado.' },
+    { id: 'witt', nome: 'Witt', tamanhos: ['P', 'G'], destino: 'bar', descricao: 'Cerveja de trigo, leve e cítrica.' },
+    { id: 'cha', nome: 'Chá de buceta', tamanhos: [], destino: 'bar', descricao: '' },
+    { id: 'champanhe', nome: 'Taça de champanhe', tamanhos: [], destino: 'bar', descricao: '' },
+    { id: 'vinho', nome: 'Vinho', tamanhos: [], destino: 'bar', descricao: '' },
+    { id: 'refri', nome: 'Refri', tamanhos: [], destino: 'bar', descricao: '' },
+    { id: 'agua', nome: 'Água', tamanhos: [], destino: 'bar', descricao: '' },
+    // COMIDAS
+    { id: 'sanduba', nome: 'Sanduba', tamanhos: [], destino: 'cozinha', descricao: '' },
+    { id: 'pastelzinhos', nome: 'Mini pastelzinhos', tamanhos: [], destino: 'cozinha', descricao: '' },
   ];
 
-  // Lista plana de opções: { chave, nome, destino }. A chave é o que fica salvo nos itens e preços.
-  function chaves() {
-    return MENU.flatMap((p) => p.tamanhos.length
-      ? p.tamanhos.map((t) => ({ chave: `${p.id}-${t}`, nome: `${p.nome} ${t}`, destino: p.destino }))
-      : [{ chave: p.id, nome: p.nome, destino: p.destino }]);
-  }
-
-  const vazio = () => ({ comandas: [], lixeira: [], precos: {} });
+  const vazio = () => ({ comandas: [], lixeira: [], precos: {}, descricoes: {} });
   const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const agora = () => new Date().toISOString();
   const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -52,6 +47,14 @@ const Store = (() => {
   if (canal) canal.onmessage = recarregar;
   window.addEventListener('storage', (e) => { if (e.key === KEY) recarregar(); });
 
+  // Lista plana de opções: { chave, nome, destino, descricao }.
+  function chaves() {
+    return MENU.flatMap((p) => (p.tamanhos.length
+      ? p.tamanhos.map((t) => ({ chave: `${p.id}-${t}`, nome: `${p.nome} ${t}`, destino: p.destino, padrao: p.descricao }))
+      : [{ chave: p.id, nome: p.nome, destino: p.destino, padrao: p.descricao }])
+    ).map((k) => ({ ...k, descricao: dados.descricoes[k.chave] ?? k.padrao }));
+  }
+
   const comanda = (id) => dados.comandas.find((c) => c.id === id);
   const itemDe = (comandaId, itemId) => { const c = comanda(comandaId); return c && c.itens.find((i) => i.id === itemId); };
 
@@ -66,7 +69,7 @@ const Store = (() => {
     const c = comanda(comandaId);
     const def = chaves().find((x) => x.chave === chave);
     if (!c || c.status !== 'aberta' || !def) return;
-    c.itens.push({ id: novoId(), chave, nome: def.nome, destino: def.destino, qtd, entregue: false, adicionadoEm: agora() });
+    c.itens.push({ id: novoId(), chave, nome: def.nome, destino: def.destino, qtd, pronto: false, entregue: false, adicionadoEm: agora() });
     salvar();
   }
 
@@ -133,6 +136,17 @@ const Store = (() => {
     salvar();
   }
 
+  // Cozinha dá OK (pronto) ou desfaz.
+  function marcarPronto(comandaId, itemId, valor = true) {
+    const it = itemDe(comandaId, itemId);
+    if (!it) return;
+    it.pronto = valor;
+    it.prontoEm = valor ? agora() : null;
+    if (!valor) it.entregue = false;
+    salvar();
+  }
+
+  // Garçom confirma que levou a comida até a pessoa.
   function marcarEntregue(comandaId, itemId, valor = true) {
     const it = itemDe(comandaId, itemId);
     if (!it) return;
@@ -140,10 +154,22 @@ const Store = (() => {
     salvar();
   }
 
+  // Comidas prontas que o garçom ainda não levou (menu lateral).
+  function prontosParaEntregar() {
+    return dados.comandas
+      .flatMap((c) => c.itens.filter((i) => i.destino === 'cozinha' && i.pronto && !i.entregue).map((i) => ({ c, i })))
+      .sort((a, b) => (a.i.prontoEm || '').localeCompare(b.i.prontoEm || ''));
+  }
+
   function setPreco(chave, valor) {
     const n = parseFloat(String(valor).replace(',', '.'));
     if (isNaN(n) || n < 0) delete dados.precos[chave];
     else dados.precos[chave] = n;
+    salvar();
+  }
+
+  function setDescricao(chave, texto) {
+    dados.descricoes[chave] = String(texto).trim();
     salvar();
   }
 
@@ -166,33 +192,20 @@ const Store = (() => {
     try {
       const d = JSON.parse(texto);
       if (!Array.isArray(d.comandas) || !Array.isArray(d.lixeira)) return false;
-      dados = { ...vazio(), ...d, precos: d.precos || {} };
+      dados = { ...vazio(), ...d, precos: d.precos || {}, descricoes: d.descricoes || {} };
       salvar();
       return true;
     } catch { return false; }
   }
 
   return {
-    MENU,
-    chaves,
+    MENU, chaves,
     comandas: () => dados.comandas,
     lixeira: () => dados.lixeira,
     precos: () => dados.precos,
-    comanda,
-    criarComanda,
-    adicionarItem,
-    alterarQtd,
-    removerItem,
-    excluirComanda,
-    restaurar,
-    fecharComanda,
-    reabrirComanda,
-    marcarEntregue,
-    setPreco,
-    totalComanda,
-    brl,
-    backupJSON,
-    importarBackup,
+    comanda, criarComanda, adicionarItem, alterarQtd, removerItem, excluirComanda, restaurar,
+    fecharComanda, reabrirComanda, marcarPronto, marcarEntregue, prontosParaEntregar,
+    setPreco, setDescricao, totalComanda, brl, backupJSON, importarBackup,
     assinar: (f) => ouvintes.push(f),
   };
 })();

@@ -8,16 +8,28 @@
 </head>
 <body>
   <header>
+    <button id="btnLateral" class="btn-lateral">☰ Prontos <span id="badge" class="badge" hidden>0</span></button>
     <h1>Comandas</h1>
     <a href="cozinha.html">Cozinha →</a>
   </header>
   <nav>
     <button data-aba="abertas" class="ativa">Abertas</button>
     <button data-aba="fechadas">Fechadas</button>
-    <button data-aba="precos">Preços</button>
+    <button data-aba="cardapio">Cardápio</button>
     <button data-aba="lixeira">Lixeira</button>
   </nav>
   <main id="main"></main>
+
+  <!-- Menu lateral esquerdo: comidas prontas na cozinha -->
+  <div id="fundo"></div>
+  <aside id="lateral">
+    <div class="linha" style="margin-bottom:10px">
+      <strong style="font-size:18px">🍽 Prontos para levar</strong>
+      <button id="fecharLateral" class="pequeno">✕</button>
+    </div>
+    <div id="lateral-lista"></div>
+  </aside>
+
   <script src="store.js"></script>
   <script src="app-garcom.js"></script>
 </body>

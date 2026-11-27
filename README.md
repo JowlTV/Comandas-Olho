@@ -21,10 +21,11 @@
 
 - **Nova comanda**: nome da pessoa e referência (mesa, lugar, característica).
 - **Adicionar itens**: escolha a quantidade com + e − e toque no item. Pilsen, IPA, APA e Witt têm P e G.
-- **Preços**: preencha uma vez na aba Preços. O total atualiza sozinho.
+- **Cardápio**: preencha preços e descrições (editáveis). O total atualiza sozinho.
+- **Comida pronta**: a cozinha toca "OK, pronto" e o pedido aparece no menu "☰ Prontos" (à esquerda) do garçom; toque "Entreguei" ao levar.
 - **Fechar comanda (paga)**: confirma e move para Fechadas.
 - **Lixeira**: itens removidos e comandas excluídas podem ser restaurados.
-- **Backup**: em Preços, "Baixar backup (.json)" salva tudo em um arquivo.
+- **Backup**: em Cardápio, "Baixar backup (.json)" salva tudo em um arquivo.
 
 ## Limitação importante
 
@@ -42,4 +43,4 @@ Em `store.js`, dentro de `MENU`, adicione por exemplo:
 { id: 'pizza', nome: 'Pizza', tamanhos: [], destino: 'cozinha' },
 ```
 
-Depois preencha o preço em Preços. Os pedidos de comida aparecem em `cozinha.html`.
+Depois preencha o preço e a descrição em Cardápio. Os pedidos de comida aparecem em `cozinha.html`.

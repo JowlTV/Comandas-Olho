@@ -1,24 +1,61 @@
-/* app-garcom.js — telas do garçom (comandas, fechadas, preços, lixeira). */
+/* app-garcom.js — telas do garçom (comandas, fechadas, cardápio, lixeira) e menu lateral de prontos. */
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '');
 
-let aba = 'abertas';   // abertas | fechadas | precos | lixeira
+let aba = 'abertas';   // abertas | fechadas | cardapio | lixeira
 let comandaId = null;  // comanda aberta na tela de detalhe
 let qtd = 1;           // quantidade selecionada para o próximo item
+let ultimoProntos = Store.prontosParaEntregar().length;
 
 function render() {
   const c = comandaId ? Store.comanda(comandaId) : null;
   comandaId = c ? comandaId : null;
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === aba && !c));
-  const telas = { abertas: telaAbertas, fechadas: telaFechadas, precos: telaPrecos, lixeira: telaLixeira };
+  const telas = { abertas: telaAbertas, fechadas: telaFechadas, cardapio: telaCardapio, lixeira: telaLixeira };
   $('#main').innerHTML = c ? telaComanda(c) : telas[aba]();
+  renderLateral();
+}
+
+// ---------- Menu lateral: comidas prontas para levar ----------
+function renderLateral() {
+  const lista = Store.prontosParaEntregar();
+  const n = lista.length;
+  $('#badge').textContent = n;
+  $('#badge').hidden = n === 0;
+  $('#lateral-lista').innerHTML = n
+    ? lista.map(({ c, i }) => `<div class="card">
+        <strong>${esc(i.nome)} × ${i.qtd}</strong>
+        <div class="muted">${esc(c.nome)}${c.referencia ? ' · ' + esc(c.referencia) : ''} · pronto ${hora(i.prontoEm)}</div>
+        <div class="linha" style="margin-top:8px">
+          <button data-act="verComanda" data-c="${c.id}">Ver comanda</button>
+          <button class="primario" data-act="levei" data-c="${c.id}" data-id="${i.id}">Entreguei</button>
+        </div></div>`).join('')
+    : '<div class="vazio">Nada pendente. Quando a cozinha der OK, aparece aqui.</div>';
+
+  // Aviso quando chega algo novo
+  if (n > ultimoProntos) {
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    $('#btnLateral').classList.add('pisca');
+    setTimeout(() => $('#btnLateral').classList.remove('pisca'), 3000);
+  }
+  ultimoProntos = n;
+}
+
+function abrirLateral(v) { document.body.classList.toggle('lateral-aberta', v); }
+
+// ---------- Telas ----------
+function pendenciasComanda(c) {
+  return c.itens.filter((i) => i.destino === 'cozinha' && i.pronto && !i.entregue).length;
 }
 
 function cardComanda(c) {
   const { total, semPreco } = Store.totalComanda(c);
   const qtdItens = c.itens.reduce((s, i) => s + i.qtd, 0);
+  const pend = pendenciasComanda(c);
   return `<div class="card linha" data-act="abrir" data-id="${c.id}" style="cursor:pointer">
-    <div><strong>${esc(c.nome)}</strong><div class="muted">${esc(c.referencia)} · ${qtdItens} item(ns)</div></div>
+    <div><strong>${esc(c.nome)}</strong> ${pend ? `<span class="tag">🍽 ${pend} pronto</span>` : ''}
+      <div class="muted">${esc(c.referencia)} · ${qtdItens} item(ns)</div></div>
     <div style="text-align:right"><div>${Store.brl(total)}</div>${semPreco ? `<div class="muted">${semPreco} sem preço</div>` : ''}</div>
   </div>`;
 }
@@ -40,31 +77,46 @@ function telaFechadas() {
   return lista.length ? lista.map(cardComanda).join('') : '<div class="vazio">Nenhuma comanda fechada.</div>';
 }
 
-function btnAdd(chave, nome) {
-  return `<button data-act="add" data-chave="${chave}">${esc(nome)}</button>`;
+function btnAdd(k) {
+  return `<button class="item-btn" data-act="add" data-chave="${k.chave}">
+    <span>${esc(k.nome)}</span>${k.descricao ? `<small>${esc(k.descricao)}</small>` : ''}</button>`;
+}
+
+function statusCozinha(it) {
+  if (it.destino !== 'cozinha') return '';
+  if (it.entregue) return ' · ✅ entregue';
+  if (it.pronto) return ' · <b style="color:#b5651d">🍽 pronto, levar!</b>';
+  return ' · ⏳ na cozinha';
 }
 
 function telaComanda(c) {
   const { total, semPreco } = Store.totalComanda(c);
   const aberta = c.status === 'aberta';
   const precos = Store.precos();
+  const ks = Store.chaves();
 
   const itens = c.itens.length
     ? c.itens.map((it) => {
         const p = precos[it.chave];
-        return `<div class="card linha">
-          <div><strong>${esc(it.nome)}</strong>
-            <div class="muted">${p == null ? 'sem preço' : `${Store.brl(p)} un. · ${Store.brl(p * it.qtd)}`}</div></div>
-          <div class="stepper">
-            ${aberta ? `<button class="pequeno" data-act="qtd" data-id="${it.id}" data-d="-1">−</button>` : ''}
-            <span>${it.qtd}</span>
-            ${aberta ? `<button class="pequeno" data-act="qtd" data-id="${it.id}" data-d="1">+</button>
-              <button class="pequeno perigo" data-act="remover" data-id="${it.id}">✕</button>` : ''}
-          </div></div>`;
+        const levar = it.destino === 'cozinha' && it.pronto && !it.entregue;
+        return `<div class="card">
+          <div class="linha">
+            <div><strong>${esc(it.nome)}</strong>
+              <div class="muted">${p == null ? 'sem preço' : `${Store.brl(p)} un. · ${Store.brl(p * it.qtd)}`}${statusCozinha(it)}</div></div>
+            <div class="stepper">
+              ${aberta ? `<button class="pequeno" data-act="qtd" data-id="${it.id}" data-d="-1">−</button>` : ''}
+              <span>${it.qtd}</span>
+              ${aberta ? `<button class="pequeno" data-act="qtd" data-id="${it.id}" data-d="1">+</button>
+                <button class="pequeno perigo" data-act="remover" data-id="${it.id}">✕</button>` : ''}
+            </div>
+          </div>
+          ${levar ? `<button class="primario" style="width:100%;margin-top:8px" data-act="levei" data-c="${c.id}" data-id="${it.id}">Entreguei</button>` : ''}
+        </div>`;
       }).join('')
     : '<div class="vazio">Nenhum item ainda.</div>';
 
-  const botoes = Store.chaves().map((k) => btnAdd(k.chave, k.nome)).join('');
+  const grupo = (titulo, dest) => `<div class="muted" style="margin-top:12px">${titulo}</div>
+    <div class="grade" style="margin-top:6px">${ks.filter((k) => k.destino === dest).map(btnAdd).join('')}</div>`;
 
   return `
     <div class="linha" style="margin-bottom:10px"><button data-act="voltar">← Voltar</button></div>
@@ -77,13 +129,14 @@ function telaComanda(c) {
         <div class="stepper">
           <button class="pequeno" data-act="qtdSel" data-d="-1">−</button><span>${qtd}</span><button class="pequeno" data-act="qtdSel" data-d="1">+</button>
         </div></div>
-      <div class="grade" style="margin-top:10px">${botoes}</div>
+      ${grupo('Bebidas', 'bar')}
+      ${grupo('Comidas (vão para a cozinha)', 'cozinha')}
     </div>` : ''}
     <h3>Itens</h3>
     ${itens}
     <div class="rodape">
       <div class="linha"><span>Total</span><span class="total">${Store.brl(total)}</span></div>
-      ${semPreco ? `<div class="muted">${semPreco} item(ns) sem preço (preencha em Preços)</div>` : ''}
+      ${semPreco ? `<div class="muted">${semPreco} item(ns) sem preço (preencha em Cardápio)</div>` : ''}
       ${aberta
         ? `<button class="primario" style="width:100%;margin-top:8px" data-act="fechar">Fechar comanda (paga)</button>`
         : `<button style="width:100%;margin-top:8px" data-act="reabrir">Reabrir comanda</button>`}
@@ -91,15 +144,18 @@ function telaComanda(c) {
     </div>`;
 }
 
-function telaPrecos() {
+function telaCardapio() {
   const precos = Store.precos();
   return `
     <div class="card">
-      <strong>Preços (R$)</strong>
-      <p class="muted">Digite o valor e saia do campo para salvar. Vírgula ou ponto.</p>
-      ${Store.chaves().map((k) => `<div class="linha" style="margin:8px 0">
-          <span style="flex:1">${esc(k.nome)}</span>
-          <input style="max-width:130px" inputmode="decimal" data-preco="${k.chave}" value="${precos[k.chave] ?? ''}" placeholder="0,00">
+      <strong>Cardápio: preços e descrições</strong>
+      <p class="muted">Edite e saia do campo para salvar. Preço aceita vírgula ou ponto.</p>
+      ${Store.chaves().map((k) => `<div class="cardapio-item">
+          <div class="linha">
+            <strong style="flex:1">${esc(k.nome)} ${k.destino === 'cozinha' ? '<span class="tag">cozinha</span>' : ''}</strong>
+            <input style="max-width:120px" inputmode="decimal" data-preco="${k.chave}" value="${precos[k.chave] ?? ''}" placeholder="R$ 0,00">
+          </div>
+          <textarea data-desc="${k.chave}" rows="2" placeholder="Descrição">${esc(k.descricao)}</textarea>
         </div>`).join('')}
     </div>
     <div class="card">
@@ -131,18 +187,22 @@ function baixarBackup() {
   a.click();
 }
 
-// Navegação entre abas
+// ---------- Eventos ----------
 document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => {
   aba = b.dataset.aba;
   comandaId = null;
   render();
 }));
 
-// Cliques nas telas
-$('#main').addEventListener('click', (e) => {
+$('#btnLateral').addEventListener('click', () => abrirLateral(true));
+$('#fundo').addEventListener('click', () => abrirLateral(false));
+$('#fecharLateral').addEventListener('click', () => abrirLateral(false));
+
+// Cliques nas telas e no menu lateral
+document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
-  const { act, id, d, chave } = el.dataset;
+  const { act, id, d, chave, c } = el.dataset;
   const delta = Number(d);
   switch (act) {
     case 'abrir': comandaId = id; render(); break;
@@ -151,6 +211,8 @@ $('#main').addEventListener('click', (e) => {
     case 'add': Store.adicionarItem(comandaId, chave, qtd); qtd = 1; break;
     case 'qtd': Store.alterarQtd(comandaId, id, delta); break;
     case 'remover': Store.removerItem(comandaId, id); break;
+    case 'levei': Store.marcarEntregue(c, id, true); break;
+    case 'verComanda': comandaId = c; abrirLateral(false); render(); break;
     case 'fechar':
       if (confirm('Fechar esta comanda? Confirme que o cliente pagou.')) {
         Store.fecharComanda(comandaId); aba = 'fechadas'; comandaId = null;
@@ -178,15 +240,14 @@ $('#main').addEventListener('submit', (e) => {
   render();
 });
 
-// Preços e restaurar backup
+// Preços, descrições e restaurar backup
 $('#main').addEventListener('change', async (e) => {
-  if (e.target.dataset.preco) {
-    Store.setPreco(e.target.dataset.preco, e.target.value);
-    return;
-  }
-  if (e.target.id === 'arquivoBackup' && e.target.files[0]) {
-    if (!confirm('Restaurar o backup? Os dados atuais serão substituídos.')) { e.target.value = ''; return; }
-    const ok = Store.importarBackup(await e.target.files[0].text());
+  const t = e.target;
+  if (t.dataset.preco) return Store.setPreco(t.dataset.preco, t.value);
+  if (t.dataset.desc) return Store.setDescricao(t.dataset.desc, t.value);
+  if (t.id === 'arquivoBackup' && t.files[0]) {
+    if (!confirm('Restaurar o backup? Os dados atuais serão substituídos.')) { t.value = ''; return; }
+    const ok = Store.importarBackup(await t.files[0].text());
     alert(ok ? 'Backup restaurado.' : 'Arquivo de backup inválido.');
   }
 });
