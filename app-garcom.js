@@ -252,5 +252,9 @@ $('#main').addEventListener('change', async (e) => {
   }
 });
 
-Store.assinar(render);
+// Na aba Cardápio não redesenha a tela ao salvar (senão o campo some e o teclado fecha).
+Store.assinar(() => {
+  if (!comandaId && aba === 'cardapio') renderLateral();
+  else render();
+});
 render();

@@ -4,16 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cozinha</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <header>
-    <h1>Cozinha</h1>
+    <h1>Cozinha <span id="conexao"></span></h1>
     <a href="index.html">← Comandas</a>
   </header>
   <div id="contador" class="muted" style="padding:12px 16px 0"></div>
   <main id="main"></main>
-  <script src="store.js"></script>
-  <script src="app-cozinha.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="config.js?v=4"></script>
+  <script src="store.js?v=4"></script>
+  <script src="app-cozinha.js?v=4"></script>
 </body>
 </html>
