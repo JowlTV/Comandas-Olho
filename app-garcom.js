@@ -79,7 +79,7 @@ function telaFechadas() {
 
 function btnAdd(k) {
   return `<button class="item-btn" data-act="add" data-chave="${k.chave}">
-    <span>${esc(k.nome)}</span>${k.descricao ? `<small>${esc(k.descricao)}</small>` : ''}</button>`;
+    <span>${esc(k.nome)}${k.preco != null ? ` · ${Store.brl(k.preco)}` : ''}</span>${k.descricao ? `<small>${esc(k.descricao)}</small>` : ''}</button>`;
 }
 
 function statusCozinha(it) {
@@ -97,7 +97,7 @@ function telaComanda(c) {
 
   const itens = c.itens.length
     ? c.itens.map((it) => {
-        const p = precos[it.chave];
+        const p = Store.precoDe(it.chave);
         const levar = it.destino === 'cozinha' && it.pronto && !it.entregue;
         return `<div class="card">
           <div class="linha">
@@ -115,8 +115,8 @@ function telaComanda(c) {
       }).join('')
     : '<div class="vazio">Nenhum item ainda.</div>';
 
-  const grupo = (titulo, dest) => `<div class="muted" style="margin-top:12px">${titulo}</div>
-    <div class="grade" style="margin-top:6px">${ks.filter((k) => k.destino === dest).map(btnAdd).join('')}</div>`;
+  const grupo = (cat) => `<div class="muted" style="margin-top:12px">${esc(cat)}${cat === 'Comidas' ? ' (vão para a cozinha)' : ''}</div>
+    <div class="grade" style="margin-top:6px">${ks.filter((k) => k.categoria === cat).map(btnAdd).join('')}</div>`;
 
   return `
     <div class="linha" style="margin-bottom:10px"><button data-act="voltar">← Voltar</button></div>
@@ -129,8 +129,7 @@ function telaComanda(c) {
         <div class="stepper">
           <button class="pequeno" data-act="qtdSel" data-d="-1">−</button><span>${qtd}</span><button class="pequeno" data-act="qtdSel" data-d="1">+</button>
         </div></div>
-      ${grupo('Bebidas', 'bar')}
-      ${grupo('Comidas (vão para a cozinha)', 'cozinha')}
+      ${Store.CATEGORIAS.map(grupo).join('')}
     </div>` : ''}
     <h3>Itens</h3>
     ${itens}
@@ -153,7 +152,7 @@ function telaCardapio() {
       ${Store.chaves().map((k) => `<div class="cardapio-item">
           <div class="linha">
             <strong style="flex:1">${esc(k.nome)} ${k.destino === 'cozinha' ? '<span class="tag">cozinha</span>' : ''}</strong>
-            <input style="max-width:120px" inputmode="decimal" data-preco="${k.chave}" value="${precos[k.chave] ?? ''}" placeholder="R$ 0,00">
+            <input style="max-width:120px" inputmode="decimal" data-preco="${k.chave}" value="${k.preco ?? ''}" placeholder="R$ 0,00">
           </div>
           <textarea data-desc="${k.chave}" rows="2" placeholder="Descrição">${esc(k.descricao)}</textarea>
         </div>`).join('')}

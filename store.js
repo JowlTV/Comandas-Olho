@@ -5,21 +5,41 @@ const Store = (() => {
   const KEY = 'comandas-v1';
   const LIMITE_LIXEIRA = 100;
 
-  // CARDÁPIO. Itens com tamanhos (P/G) viram uma opção para cada tamanho.
-  // destino 'cozinha' = vai para a tela da cozinha. Descrição editável na aba Cardápio.
+  // CARDÁPIO. Tamanhos P/G viram uma opção cada. categoria = grupo na tela;
+  // destino 'cozinha' = vai para a cozinha; preco = preço padrão (editável em Cardápio).
   const MENU = [
-    { id: 'pilsen', nome: 'Pilsen Tcheca', tamanhos: ['P', 'G'], destino: 'bar', descricao: 'Cerveja clara, leve e refrescante.' },
-    { id: 'ipa', nome: 'IPA', tamanhos: ['P', 'G'], destino: 'bar', descricao: 'Cerveja lupulada, amarga e aromática.' },
-    { id: 'apa', nome: 'APA', tamanhos: ['P', 'G'], destino: 'bar', descricao: 'Pale ale americana, amargor equilibrado.' },
-    { id: 'witt', nome: 'Witt', tamanhos: ['P', 'G'], destino: 'bar', descricao: 'Cerveja de trigo, leve e cítrica.' },
-    { id: 'cha', nome: 'Chá de buceta', tamanhos: [], destino: 'bar', descricao: '' },
-    { id: 'champanhe', nome: 'Taça de champanhe', tamanhos: [], destino: 'bar', descricao: '' },
-    { id: 'vinho', nome: 'Vinho', tamanhos: [], destino: 'bar', descricao: '' },
-    { id: 'refri', nome: 'Refri', tamanhos: [], destino: 'bar', descricao: '' },
-    { id: 'agua', nome: 'Água', tamanhos: [], destino: 'bar', descricao: '' },
-    // COMIDAS
-    { id: 'sanduba', nome: 'Sanduba', tamanhos: [], destino: 'cozinha', descricao: '' },
-    { id: 'pastelzinhos', nome: 'Mini pastelzinhos', tamanhos: [], destino: 'cozinha', descricao: '' },
+    // BEBIDAS
+    { id: 'heineken', nome: 'Heineken long neck', tamanhos: [], destino: 'bar', categoria: 'Bebidas', preco: 16, descricao: '' },
+    { id: 'pilsen', nome: 'Pilsen Tcheca', tamanhos: ['P', 'G'], destino: 'bar', categoria: 'Bebidas', preco: null, descricao: 'Cerveja clara, leve e refrescante.' },
+    { id: 'ipa', nome: 'IPA', tamanhos: ['P', 'G'], destino: 'bar', categoria: 'Bebidas', preco: null, descricao: 'Cerveja lupulada, amarga e aromática.' },
+    { id: 'apa', nome: 'APA', tamanhos: ['P', 'G'], destino: 'bar', categoria: 'Bebidas', preco: null, descricao: 'Pale ale americana, amargor equilibrado.' },
+    { id: 'witt', nome: 'Witt', tamanhos: ['P', 'G'], destino: 'bar', categoria: 'Bebidas', preco: null, descricao: 'Cerveja de trigo, leve e cítrica.' },
+    { id: 'vinho', nome: 'Vinho', tamanhos: [], destino: 'bar', categoria: 'Bebidas', preco: 20, descricao: '' },
+    { id: 'espumante', nome: 'Espumante', tamanhos: [], destino: 'bar', categoria: 'Bebidas', preco: 23, descricao: '' },
+    { id: 'cha', nome: 'Chá de buceta', tamanhos: [], destino: 'bar', categoria: 'Bebidas', preco: 13, descricao: '' },
+    { id: 'spritz', nome: 'Spritz', tamanhos: [], destino: 'bar', categoria: 'Bebidas', preco: 12, descricao: '' },
+    { id: 'suco', nome: 'Suco', tamanhos: [], destino: 'bar', categoria: 'Bebidas', preco: 15, descricao: '' },
+    { id: 'refri', nome: 'Refri', tamanhos: [], destino: 'bar', categoria: 'Bebidas', preco: 7, descricao: '' },
+    { id: 'agua', nome: 'Água', tamanhos: [], destino: 'bar', categoria: 'Bebidas', preco: 5, descricao: '' },
+    // XOTAS
+    { id: 'cachaca-salinas', nome: 'Cachaças Salinas', tamanhos: [], destino: 'bar', categoria: 'Xotas', preco: 13, descricao: '' },
+    { id: 'cachaca-sabor', nome: 'Cachaça saborizada', tamanhos: [], destino: 'bar', categoria: 'Xotas', preco: 10, descricao: '' },
+    { id: 'gin', nome: 'Gin', tamanhos: [], destino: 'bar', categoria: 'Xotas', preco: 15, descricao: '' },
+    { id: 'vodka', nome: 'Vodka', tamanhos: [], destino: 'bar', categoria: 'Xotas', preco: 15, descricao: '' },
+    { id: 'absinto', nome: 'Absinto', tamanhos: [], destino: 'bar', categoria: 'Xotas', preco: 20, descricao: '' },
+    // COMIDAS (vão para a cozinha)
+    { id: 'pao-mortadela', nome: 'Pão c/ mortadela', tamanhos: [], destino: 'cozinha', categoria: 'Comidas', preco: 13, descricao: '' },
+    { id: 'coxinhas', nome: 'Coxinhas 10 un.', tamanhos: [], destino: 'cozinha', categoria: 'Comidas', preco: 25, descricao: '' },
+    { id: 'buraco-quente', nome: 'Buraco quente', tamanhos: [], destino: 'cozinha', categoria: 'Comidas', preco: 19, descricao: '' },
+    { id: 'pastel-queijo', nome: 'Pastelzinho crocante de queijo', tamanhos: [], destino: 'cozinha', categoria: 'Comidas', preco: 17, descricao: '' },
+    { id: 'pancho', nome: 'Pancho', tamanhos: [], destino: 'cozinha', categoria: 'Comidas', preco: 25, descricao: '' },
+    { id: 'empanada-humita', nome: 'Empanada de humita', tamanhos: [], destino: 'cozinha', categoria: 'Comidas', preco: 18, descricao: '' },
+    { id: 'empanada-carne', nome: 'Empanada de carne', tamanhos: [], destino: 'cozinha', categoria: 'Comidas', preco: 18, descricao: '' },
+    { id: 'empanada-moranga', nome: 'Empanada de moranga com gorgonzola', tamanhos: [], destino: 'cozinha', categoria: 'Comidas', preco: 18, descricao: '' },
+    { id: 'guacamole', nome: 'Guacamole com nachos', tamanhos: [], destino: 'cozinha', categoria: 'Comidas', preco: 25, descricao: '' },
+    { id: 'kibe-moranga', nome: 'Kibe de moranga 3 un.', tamanhos: [], destino: 'cozinha', categoria: 'Comidas', preco: 19, descricao: '' },
+    { id: 'dadinhos', nome: 'Dadinhos de tapioca 15 un.', tamanhos: [], destino: 'cozinha', categoria: 'Comidas', preco: 25, descricao: '' },
+    { id: 'sanduichitos', nome: 'Sanduichitos de gorgonzola e nozes 8 un.', tamanhos: [], destino: 'cozinha', categoria: 'Comidas', preco: 28, descricao: '' },
   ];
 
   const vazio = () => ({ comandas: [], lixeira: [], precos: {}, descricoes: {} });
@@ -92,9 +112,17 @@ const Store = (() => {
   // ---------- Cardápio ----------
   function chaves() {
     return MENU.flatMap((p) => (p.tamanhos.length
-      ? p.tamanhos.map((t) => ({ chave: `${p.id}-${t}`, nome: `${p.nome} ${t}`, destino: p.destino, padrao: p.descricao }))
-      : [{ chave: p.id, nome: p.nome, destino: p.destino, padrao: p.descricao }])
-    ).map((k) => ({ ...k, descricao: dados.descricoes[k.chave] ?? k.padrao }));
+      ? p.tamanhos.map((t) => ({ chave: `${p.id}-${t}`, nome: `${p.nome} ${t}`, destino: p.destino, categoria: p.categoria, precoPadrao: p.preco, padrao: p.descricao }))
+      : [{ chave: p.id, nome: p.nome, destino: p.destino, categoria: p.categoria, precoPadrao: p.preco, padrao: p.descricao }])
+    ).map((k) => ({ ...k, descricao: dados.descricoes[k.chave] ?? k.padrao, preco: precoDe(k.chave, k.precoPadrao) }));
+  }
+
+  const CATEGORIAS = [...new Set(MENU.map((p) => p.categoria))];
+  // Preço salvo no Cardápio; se não houver, o preço padrão do MENU.
+  function precoDe(chave, padrao) {
+    if (chave in dados.precos) return dados.precos[chave];
+    if (padrao === undefined) { const p = MENU.find((m) => m.id === chave || chave.startsWith(m.id + '-')); padrao = p && p.preco; }
+    return padrao == null ? null : padrao;
   }
 
   const comanda = (id) => dados.comandas.find((c) => c.id === id);
@@ -219,7 +247,7 @@ const Store = (() => {
   function totalComanda(c) {
     let total = 0, semPreco = 0;
     c.itens.forEach((it) => {
-      const p = dados.precos[it.chave];
+      const p = precoDe(it.chave);
       if (p == null) semPreco += it.qtd; else total += p * it.qtd;
     });
     return { total, semPreco };
@@ -241,7 +269,7 @@ const Store = (() => {
   }
 
   return {
-    MENU, chaves,
+    MENU, CATEGORIAS, chaves, precoDe,
     comandas: () => dados.comandas,
     lixeira: () => dados.lixeira,
     precos: () => dados.precos,
