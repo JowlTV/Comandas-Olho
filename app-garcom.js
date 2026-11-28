@@ -5,7 +5,6 @@ const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '
 
 let aba = 'abertas';   // abertas | fechadas | cardapio | lixeira
 let comandaId = null;  // comanda aberta na tela de detalhe
-let qtd = 1;           // quantidade selecionada para o próximo item
 let ultimoProntos = Store.prontosParaEntregar().length;
 
 function render() {
@@ -40,6 +39,13 @@ function renderLateral() {
     setTimeout(() => $('#btnLateral').classList.remove('pisca'), 3000);
   }
   ultimoProntos = n;
+}
+
+// Pisca o botão tocado para confirmar que entrou
+function avisoAdd(el) {
+  const b = document.querySelector(`[data-chave="${el.dataset.chave}"]`);
+  if (b) { b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 400); }
+  if (navigator.vibrate) navigator.vibrate(30);
 }
 
 function abrirLateral(v) { document.body.classList.toggle('lateral-aberta', v); }
@@ -77,9 +83,18 @@ function telaFechadas() {
   return lista.length ? lista.map(cardComanda).join('') : '<div class="vazio">Nenhuma comanda fechada.</div>';
 }
 
-function btnAdd(k) {
-  return `<button class="item-btn" data-act="add" data-chave="${k.chave}">
-    <span>${esc(k.nome)}${k.preco != null ? ` · ${Store.brl(k.preco)}` : ''}</span>${k.descricao ? `<small>${esc(k.descricao)}</small>` : ''}</button>`;
+// Um botão por produto. Produtos com tamanho mostram P e G lado a lado para escolher.
+function btnProduto(p) {
+  const ks = Store.chaves().filter((k) => k.chave === p.id || k.chave.startsWith(p.id + '-'));
+  const desc = ks[0].descricao ? `<small>${esc(ks[0].descricao)}</small>` : '';
+  const preco = (k) => (k.preco != null ? Store.brl(k.preco) : 'sem preço');
+  if (!p.tamanhos.length) {
+    return `<button class="item-btn" data-act="add" data-chave="${ks[0].chave}">
+      <span>${esc(p.nome)} · ${preco(ks[0])}</span>${desc}</button>`;
+  }
+  return `<div class="item-btn item-tam"><span>${esc(p.nome)}</span>${desc}
+    <div class="tams">${ks.map((k) => `<button class="pequeno primario" data-act="add" data-chave="${k.chave}">
+      ${esc(k.chave.split('-').pop())}<small>${preco(k)}</small></button>`).join('')}</div></div>`;
 }
 
 function statusCozinha(it) {
@@ -102,11 +117,11 @@ function telaComanda(c) {
         return `<div class="card">
           <div class="linha">
             <div><strong>${esc(it.nome)}</strong>
-              <div class="muted">${p == null ? 'sem preço' : `${Store.brl(p)} un. · ${Store.brl(p * it.qtd)}`}${statusCozinha(it)}</div></div>
+              <div class="muted">${p == null ? 'sem preço' : `${it.qtd} × ${Store.brl(p)} = <b>${Store.brl(p * it.qtd)}</b>`}${statusCozinha(it)}</div></div>
             <div class="stepper">
-              ${aberta ? `<button class="pequeno" data-act="qtd" data-id="${it.id}" data-d="-1">−</button>` : ''}
+              ${aberta && !it.pronto ? `<button class="pequeno" data-act="qtd" data-id="${it.id}" data-d="-1">−</button>` : ''}
               <span>${it.qtd}</span>
-              ${aberta ? `<button class="pequeno" data-act="qtd" data-id="${it.id}" data-d="1">+</button>
+              ${aberta && !it.pronto ? `<button class="pequeno" data-act="qtd" data-id="${it.id}" data-d="1">+</button>
                 <button class="pequeno perigo" data-act="remover" data-id="${it.id}">✕</button>` : ''}
             </div>
           </div>
@@ -116,7 +131,7 @@ function telaComanda(c) {
     : '<div class="vazio">Nenhum item ainda.</div>';
 
   const grupo = (cat) => `<div class="muted" style="margin-top:12px">${esc(cat)}${cat === 'Comidas' ? ' (vão para a cozinha)' : ''}</div>
-    <div class="grade" style="margin-top:6px">${ks.filter((k) => k.categoria === cat).map(btnAdd).join('')}</div>`;
+    <div class="grade" style="margin-top:6px">${Store.MENU.filter((p) => p.categoria === cat).map(btnProduto).join('')}</div>`;
 
   return `
     <div class="linha" style="margin-bottom:10px"><button data-act="voltar">← Voltar</button></div>
@@ -125,10 +140,7 @@ function telaComanda(c) {
       <div class="muted">${esc(c.referencia)} · ${aberta ? 'aberta' : 'FECHADA'}</div>
     </div>
     ${aberta ? `<div class="card">
-      <div class="linha"><strong>Quantidade</strong>
-        <div class="stepper">
-          <button class="pequeno" data-act="qtdSel" data-d="-1">−</button><span>${qtd}</span><button class="pequeno" data-act="qtdSel" data-d="1">+</button>
-        </div></div>
+      <strong>Adicionar</strong> <span class="muted">— toque de novo para somar +1</span>
       ${Store.CATEGORIAS.map(grupo).join('')}
     </div>` : ''}
     <h3>Itens</h3>
@@ -206,8 +218,7 @@ document.addEventListener('click', (e) => {
   switch (act) {
     case 'abrir': comandaId = id; render(); break;
     case 'voltar': comandaId = null; render(); break;
-    case 'qtdSel': qtd = Math.max(1, qtd + delta); render(); break;
-    case 'add': Store.adicionarItem(comandaId, chave, qtd); qtd = 1; break;
+    case 'add': Store.adicionarItem(comandaId, chave); avisoAdd(el); break;
     case 'qtd': Store.alterarQtd(comandaId, id, delta); break;
     case 'remover': Store.removerItem(comandaId, id); break;
     case 'levei': Store.marcarEntregue(c, id, true); break;

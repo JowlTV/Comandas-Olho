@@ -137,19 +137,26 @@ const Store = (() => {
     return c.id;
   }
 
-  function adicionarItem(cid, chave, qtd) {
+  // Toque no item: se já existe na comanda (e não saiu da cozinha), soma +1 na mesma linha.
+  function adicionarItem(cid, chave, qtd = 1) {
     const c = comanda(cid);
     const def = chaves().find((x) => x.chave === chave);
     if (!c || c.status !== 'aberta' || !def) return;
-    const it = { id: novoId(), chave, nome: def.nome, destino: def.destino, qtd, pronto: false, prontoEm: null, entregue: false, adicionadoEm: agora() };
-    c.itens.push(it);
+    let it = c.itens.find((i) => i.chave === chave && !i.pronto);
+    if (it) it.qtd += qtd;
+    else {
+      it = { id: novoId(), chave, nome: def.nome, destino: def.destino, qtd, pronto: false, prontoEm: null, entregue: false, adicionadoEm: agora() };
+      c.itens.push(it);
+    }
     gravar(pItem(cid, it));
   }
 
+  // + / − na linha. Abaixo de 1, o item vai para a Lixeira.
   function alterarQtd(cid, iid, delta) {
     const it = itemDe(cid, iid);
     if (!it) return;
-    it.qtd = Math.max(1, it.qtd + delta);
+    if (it.qtd + delta < 1) return removerItem(cid, iid);
+    it.qtd += delta;
     gravar(pItem(cid, it));
   }
 

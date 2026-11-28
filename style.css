@@ -37,3 +37,10 @@ textarea { width: 100%; margin-top: 6px; padding: 8px 12px; border: 1px solid #b
 #fundo { position: fixed; inset: 0; background: #0006; z-index: 19; display: none; }
 body.lateral-aberta #lateral { transform: none; }
 body.lateral-aberta #fundo { display: block; }
+
+/* Produto com P/G */
+.item-tam { background: #e8e1d6; border-radius: 10px; }
+.tams { display: flex; gap: 6px; margin-top: 6px; width: 100%; }
+.tams button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; min-height: 48px; font-weight: 700; }
+.tams button small { font-weight: 400; font-size: 11px; color: #fff; }
+button.ok { outline: 3px solid #2e7d32; }
