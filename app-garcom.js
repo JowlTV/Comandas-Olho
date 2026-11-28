@@ -99,8 +99,22 @@ function telaAbertas() {
     <div id="lista">${listaComandas('aberta')}</div>`;
 }
 
+// Soma de todas as comandas da noite
+function resumoNoite() {
+  const soma = (status) => Store.comandas().filter((c) => c.status === status)
+    .reduce((r, c) => { const t = Store.totalComanda(c); return { total: r.total + t.total, n: r.n + 1, sem: r.sem + t.semPreco }; }, { total: 0, n: 0, sem: 0 });
+  const f = soma('fechada'), a = soma('aberta');
+  return `<div class="card resumo">
+    <strong>Resumo da noite</strong>
+    <div class="linha"><span>Recebido (${f.n} fechada${f.n === 1 ? '' : 's'})</span><b>${Store.brl(f.total)}</b></div>
+    <div class="linha"><span>Em aberto (${a.n} aberta${a.n === 1 ? '' : 's'})</span><b>${Store.brl(a.total)}</b></div>
+    <div class="linha total-final"><span>Total final</span><span>${Store.brl(f.total + a.total)}</span></div>
+    ${f.sem + a.sem ? `<div class="muted">${f.sem + a.sem} item(ns) sem preço fora da soma</div>` : ''}
+  </div>`;
+}
+
 function telaFechadas() {
-  return `${campoBusca()}<div id="lista">${listaComandas('fechada')}</div>`;
+  return `${resumoNoite()}${campoBusca()}<div id="lista">${listaComandas('fechada')}</div>`;
 }
 
 // Um botão por produto. Produtos com tamanho mostram P e G lado a lado para escolher.

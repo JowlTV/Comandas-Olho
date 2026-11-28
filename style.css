@@ -49,3 +49,7 @@ button.ok { outline: 3px solid #2e7d32; }
 .busca { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 0 12px; margin-bottom: 10px; box-shadow: 0 1px 2px #0002; }
 .busca input { border: 0; padding-left: 0; }
 .busca input:focus { outline: none; }
+
+/* Resumo da noite */
+.resumo .linha { margin-top: 8px; }
+.total-final { border-top: 1px solid #ddd; padding-top: 8px; font-size: 22px; font-weight: 700; color: #b5651d; }
