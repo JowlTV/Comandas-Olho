@@ -5,6 +5,7 @@ const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '
 
 let aba = 'abertas';   // abertas | fechadas | cardapio | lixeira
 let comandaId = null;  // comanda aberta na tela de detalhe
+let busca = '';        // texto da lupa
 let ultimoProntos = Store.prontosParaEntregar().length;
 
 function render() {
@@ -12,6 +13,12 @@ function render() {
   comandaId = c ? comandaId : null;
   document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === aba && !c));
   const telas = { abertas: telaAbertas, fechadas: telaFechadas, cardapio: telaCardapio, lixeira: telaLixeira };
+  // Se está digitando na lupa, atualiza só a lista (não fecha o teclado)
+  if (!c && document.activeElement && document.activeElement.id === 'busca') {
+    $('#lista').innerHTML = listaComandas(aba === 'fechadas' ? 'fechada' : 'aberta');
+    renderLateral();
+    return;
+  }
   $('#main').innerHTML = c ? telaComanda(c) : telas[aba]();
   renderLateral();
 }
@@ -66,8 +73,21 @@ function cardComanda(c) {
   </div>`;
 }
 
+// Lupa: filtra por nome ou referência (ignora acentos e maiúsculas)
+const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function listaComandas(status) {
+  const q = semAcento(busca.trim());
+  const lista = Store.comandas().filter((c) => c.status === status
+    && (!q || semAcento(c.nome).includes(q) || semAcento(c.referencia).includes(q)));
+  if (lista.length) return lista.map(cardComanda).join('');
+  if (q) return '<div class="vazio">Nenhuma comanda encontrada.</div>';
+  return `<div class="vazio">Nenhuma comanda ${status}.</div>`;
+}
+
+const campoBusca = () => `<div class="busca"><span>🔍</span>
+  <input id="busca" type="search" placeholder="Buscar nome ou referência" value="${esc(busca)}" autocomplete="off"></div>`;
+
 function telaAbertas() {
-  const lista = Store.comandas().filter((c) => c.status === 'aberta');
   return `
     <form id="nova" class="card" style="display:grid;gap:8px">
       <strong>Nova comanda</strong>
@@ -75,12 +95,12 @@ function telaAbertas() {
       <input name="ref" placeholder="Referência (mesa, lugar, característica)" autocomplete="off">
       <button class="primario" type="submit">Criar comanda</button>
     </form>
-    ${lista.length ? lista.map(cardComanda).join('') : '<div class="vazio">Nenhuma comanda aberta.</div>'}`;
+    ${campoBusca()}
+    <div id="lista">${listaComandas('aberta')}</div>`;
 }
 
 function telaFechadas() {
-  const lista = Store.comandas().filter((c) => c.status === 'fechada');
-  return lista.length ? lista.map(cardComanda).join('') : '<div class="vazio">Nenhuma comanda fechada.</div>';
+  return `${campoBusca()}<div id="lista">${listaComandas('fechada')}</div>`;
 }
 
 // Um botão por produto. Produtos com tamanho mostram P e G lado a lado para escolher.
@@ -140,7 +160,7 @@ function telaComanda(c) {
       <div class="muted">${esc(c.referencia)} · ${aberta ? 'aberta' : 'FECHADA'}</div>
     </div>
     ${aberta ? `<div class="card">
-      <strong>Adicionar</strong> <span class="muted">— toque de novo para somar +1</span>
+      <strong>Adicionar</strong> <span class="muted">— item novo pede OK; se já está na comanda, soma +1</span>
       ${Store.CATEGORIAS.map(grupo).join('')}
     </div>` : ''}
     <h3>Itens</h3>
@@ -218,7 +238,12 @@ document.addEventListener('click', (e) => {
   switch (act) {
     case 'abrir': comandaId = id; render(); break;
     case 'voltar': comandaId = null; render(); break;
-    case 'add': Store.adicionarItem(comandaId, chave); avisoAdd(el); break;
+    case 'add': {
+      const nome = (Store.chaves().find((k) => k.chave === chave) || {}).nome;
+      const jaTem = Store.comanda(comandaId).itens.some((i) => i.chave === chave && !i.pronto);
+      if (!jaTem && !confirm(`Adicionar ${nome}?`)) break;
+      Store.adicionarItem(comandaId, chave); avisoAdd(el); break;
+    }
     case 'qtd': Store.alterarQtd(comandaId, id, delta); break;
     case 'remover': Store.removerItem(comandaId, id); break;
     case 'levei': Store.marcarEntregue(c, id, true); break;
@@ -237,6 +262,13 @@ document.addEventListener('click', (e) => {
     case 'restaurar': Store.restaurar(id); break;
     case 'baixar': baixarBackup(); break;
   }
+});
+
+// Lupa
+$('#main').addEventListener('input', (e) => {
+  if (e.target.id !== 'busca') return;
+  busca = e.target.value;
+  $('#lista').innerHTML = listaComandas(aba === 'fechadas' ? 'fechada' : 'aberta');
 });
 
 // Criar comanda
