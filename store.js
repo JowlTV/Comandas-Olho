@@ -14,6 +14,7 @@ const Store = (() => {
     { id: 'ipa', nome: 'IPA', tamanhos: ['P', 'G'], destino: 'bar', categoria: 'Bebidas', preco: null, descricao: 'Cerveja lupulada, amarga e aromática.' },
     { id: 'apa', nome: 'APA', tamanhos: ['P', 'G'], destino: 'bar', categoria: 'Bebidas', preco: null, descricao: 'Pale ale americana, amargor equilibrado.' },
     { id: 'witt', nome: 'Witt', tamanhos: ['P', 'G'], destino: 'bar', categoria: 'Bebidas', preco: null, descricao: 'Cerveja de trigo, leve e cítrica.' },
+    { id: 'red', nome: 'Red', tamanhos: ['P', 'G'], destino: 'bar', categoria: 'Bebidas', preco: null, descricao: '' },
     { id: 'vinho', nome: 'Vinho', tamanhos: [], destino: 'bar', categoria: 'Bebidas', preco: 20, descricao: '' },
     { id: 'espumante', nome: 'Espumante', tamanhos: [], destino: 'bar', categoria: 'Bebidas', preco: 23, descricao: '' },
     { id: 'cha', nome: 'Chá de buceta', tamanhos: [], destino: 'bar', categoria: 'Bebidas', preco: 13, descricao: '' },
