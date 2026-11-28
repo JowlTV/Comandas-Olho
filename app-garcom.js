@@ -244,8 +244,16 @@ document.addEventListener('click', (e) => {
       if (!jaTem && !confirm(`Adicionar ${nome}?`)) break;
       Store.adicionarItem(comandaId, chave); avisoAdd(el); break;
     }
-    case 'qtd': Store.alterarQtd(comandaId, id, delta); break;
-    case 'remover': Store.removerItem(comandaId, id); break;
+    case 'qtd': {
+      const it = Store.comanda(comandaId).itens.find((i) => i.id === id);
+      if (it && it.qtd + delta < 1 && !confirm(`Excluir ${it.nome} da comanda?`)) break;
+      Store.alterarQtd(comandaId, id, delta); break;
+    }
+    case 'remover': {
+      const it = Store.comanda(comandaId).itens.find((i) => i.id === id);
+      if (it && confirm(`Excluir ${it.nome} (${it.qtd}) da comanda?`)) Store.removerItem(comandaId, id);
+      break;
+    }
     case 'levei': Store.marcarEntregue(c, id, true); break;
     case 'verComanda': comandaId = c; abrirLateral(false); render(); break;
     case 'fechar':
